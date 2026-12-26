@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liver Stiffness Planner</title>
+<meta name="description" content="Who should undergo liver stiffness measurement first? A proposed strategy and two US guidelines for one patient and for every US county.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d5fa8'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='9.5' cy='22.5' r='3'/%3E%3Ccircle cx='16.5' cy='22.5' r='3'/%3E%3Ccircle cx='23.5' cy='22.5' r='3'/%3E%3Ccircle cx='16.5' cy='15.5' r='3'/%3E%3Ccircle cx='23.5' cy='15.5' r='3'/%3E%3Ccircle cx='23.5' cy='8.5' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* ── Colors ── */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #10161d); --panel: light-dark(#f3f6fa, #19222c); --ink: light-dark(#121a24, #e9eff6);
+  --rule: light-dark(#d3dbe5, #313e4c); --line: light-dark(#7d8b9b, #8795a5); --track: light-dark(#dfe6ee, #2a3643);
+  --accent: light-dark(#1d5fa8, #79b1f0); --on: light-dark(#ffffff, #0d141b);
+  --red: light-dark(#cf2a23, #ff7d73); --pale: light-dark(#e9edf2, #2a3643);
+  --d0: light-dark(#eaf0f7, #243445); --d2: light-dark(#97bde3, #3168a3); --d4: light-dark(#2f6fb6, #73ace9); --d5: light-dark(#15457f, #b9d9f8);
+  --t0: light-dark(#0d141b, #ffffff); --t2: light-dark(#0d141b, #ffffff);
+  --t4: light-dark(#ffffff, #0d141b);
+  --thin: light-dark(rgb(255 255 255 / .75), rgb(16 22 29 / .75)); --state: light-dark(#44525f, #0a0f14);
+  --serif: ui-serif, "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, Cambria, "Noto Serif", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+@supports not (background: light-dark(#fff, #000)) {
+  :root { color-scheme: light; --bg: #ffffff; --panel: #f3f6fa; --ink: #121a24; --rule: #d3dbe5; --line: #7d8b9b; --track: #dfe6ee; --accent: #1d5fa8; --on: #ffffff; --red: #cf2a23; --pale: #e9edf2; --d0: #eaf0f7; --d2: #97bde3; --d4: #2f6fb6; --d5: #15457f; --t0: #0d141b; --t2: #0d141b; --t4: #ffffff; --thin: rgb(255 255 255 / .75); --state: #44525f; }
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+/* ── Base ── */
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+[tabindex="-1"]:focus-visible { outline: none; }  /* skip link target and headings */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--bg); padding: 8px 14px; z-index: 9; }
+.skip:focus { left: 12px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 34px; letter-spacing: -.012em; }
+h2 { font-size: 27px; letter-spacing: -.01em; }
+h3 { font-size: 22px; }
+p { margin: 0; text-wrap: pretty; }
+.nb { white-space: nowrap; }
+button, input { font: inherit; color: inherit; }
+
+/* ── Header ── */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding: 16px 0 0; }
+.brand { font-weight: 650; color: inherit; text-decoration: none; }
+.top nav { display: flex; flex: none; gap: 22px; }
+#h-patient { margin-top: 20px; }
+.lede { margin: 8px 0 12px; }
+.groups { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px 40px; margin: 0 0 20px; }
+.groups dt { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.groups dt i { flex: none; width: 15px; height: 15px; border-radius: 4px; background: var(--d4); }
+.groups div:nth-child(2) i { background: var(--d2); }
+.groups dd { margin: 2px 0 0; text-wrap: pretty; }
+section + section { margin-top: 58px; }
+
+/* ── Patient ── */
+.inputs { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-start; background: var(--panel); border-radius: 14px; padding: 14px 20px 16px; }
+.f { border: 0; margin: 0; padding: 0; }
+.f > label, .f > legend { display: block; padding: 0; font-size: 15px; font-weight: 650; margin-bottom: 5px; white-space: nowrap; }
+.f input { display: block; width: 104px; height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 0 12px; font-size: 18px; }
+.f input[aria-invalid=true] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.fib { display: flex; align-items: center; gap: 14px; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+#example { align-self: center; flex: 1 1 200px; font-size: 15px; text-wrap: balance; }
+#example:empty { display: none; }
+.labs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px 30px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--bg); }
+.seg button { border: 0; background: none; min-height: 36px; padding: 0 15px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--on); font-weight: 650; }
+.seg button:focus-visible { outline-offset: -4px; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 0 48px; align-items: start; margin-top: 20px; }
+.cap { font-size: 15px; font-weight: 650; }
+#chart { display: block; width: 100%; margin-top: 8px; touch-action: pan-y pinch-zoom; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#chart text { fill: var(--ink); font: 14px var(--sans); font-variant-numeric: tabular-nums; }
+#chart .nm { font-size: 19px; font-weight: 650; }
+#chart .no { font-size: 15.5px; }
+#chart .ax { font-weight: 650; }
+#chart.small text { font-size: 13px; }
+#chart.small .nm { font-size: 16px; }
+#chart.small .no { font-size: 13.5px; }
+.key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 10px 0 0; padding: 0; font-size: 15px; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key svg { flex: none; }
+
+.who { font-size: 15px; font-weight: 650; }
+.verdict { display: inline-block; font: 700 31px/1.2 var(--sans); letter-spacing: -.015em; margin-top: 5px; padding: 5px 16px 7px; border-radius: 10px; background: var(--d0); color: var(--t0); }
+.verdict.first { background: var(--d4); color: var(--t4); }
+.verdict.second { background: var(--d2); color: var(--t2); }
+.verdict.low, .verdict.outside { font-size: 22px; padding: 7px 14px 8px; }
+.verdict.outside { background: none; border: 2px solid var(--line); color: var(--ink); }
+.why { margin-top: 8px; }
+.hundred { display: flex; gap: 18px; align-items: center; margin: 20px 0 0; }
+.hundred svg { flex: 0 0 116px; width: 116px; }
+.hundred strong { display: block; font-size: 27px; line-height: 1.15; }
+.others { margin: 22px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.others div { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.others dt { font-size: 15px; font-weight: 650; }
+.others dd { margin: 2px 0 0; font-weight: 650; font-size: 18px; line-height: 1.3; }
+.others dd + dd { font-size: 15px; font-weight: 400; }
+.note { margin-top: 14px; font-size: 15px; }
+
+/* ── Counties ── */
+#find { position: relative; width: 340px; margin-top: 12px; }
+#q { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 14px; }
+#q::placeholder { color: var(--ink); opacity: 1; }
+#q-list { position: absolute; z-index: 6; left: 0; right: 0; top: 46px; margin: 0; padding: 5px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .22); max-height: 330px; overflow-y: auto; }
+#q-list li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 15px; }
+#q-list li span + span { text-align: right; }
+#q-list li[aria-selected=true], #q-list li:hover { background: var(--track); }
+.pair.places { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); margin-top: 18px; }
+#mapwrap { position: relative; margin-top: 12px; }
+#map { display: block; width: 100%; object-fit: contain; cursor: pointer; }
+#over { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+#over path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+#hov { stroke: var(--ink); stroke-width: 1.5px; }
+#edge { stroke: var(--bg); stroke-width: 6px; }  /* halo */
+#sel { stroke: var(--ink); stroke-width: 2.6px; }
+#tip { position: absolute; z-index: 4; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font-size: 14.5px; line-height: 1.4; max-width: 270px; box-shadow: 0 6px 20px rgb(0 0 0 / .2); }
+#tip b { display: block; }
+#whole { position: absolute; right: 0; top: 0; }
+.act { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 6px 13px; cursor: pointer; font-size: 15px; }
+.act:hover { border-color: var(--accent); }
+.legend ul { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 6px 0 0; padding: 0; font-size: 14px; }
+#map-note { margin-top: 10px; font-size: 15px; }
+#first { margin-top: 6px; font-size: 18px; line-height: 1.4; }
+#places { scroll-margin-top: 18px; }
+.legend li i { display: block; height: 12px; margin-bottom: 3px; }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; align-items: start; margin-top: 14px; }
+.columns svg { display: block; width: 100%; max-width: 124px; }
+.columns b { display: block; font-size: 15px; line-height: 1.25; margin: 9px 0 2px; }
+.columns strong { display: block; font-size: 21px; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; }
+.columns span { display: block; font-size: 15px; line-height: 1.3; }
+.d circle { stroke-width: 1; }
+.d .r { fill: var(--red); stroke: var(--red); }
+.d .p { fill: var(--pale); stroke: var(--line); }
+#map, .legend i { forced-color-adjust: none; }
+.says { margin-top: 16px; }
+.says p + p { margin-top: 8px; }
+details { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-top: 18px; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 650; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 4px 6px 0 0; flex: none; }
+details[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 0 7px 14px; text-align: left; font-weight: 400; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; }
+thead th { font-weight: 650; vertical-align: bottom; }
+details table, #ci-note { margin-bottom: 12px; font-size: 15px; }
+details tbody tr:last-child > * { border-bottom: 0; }
+
+/* ── Methods and footer ── */
+footer { margin: 46px 0 40px; font-size: 15px; }
+footer p + p { margin-top: 8px; }
+.status { padding: 14px 0; }
+.methods { padding: 22px 0 0; }
+.methods h2 { font-size: 21px; margin: 28px 0 8px; }
+.methods p + p { margin-top: 10px; }
+.methods dl { columns: 2; column-gap: 44px; margin: 6px 0 0; }
+.methods dl div { break-inside: avoid; padding-bottom: 12px; }
+.methods dt { font-weight: 650; }
+.methods dd { margin: 0; }
+
+/* ── Small screens ── */
+@media (max-width: 900px) {
+  .wrap { padding: 0 18px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 23px; }
+  .top { padding-top: 12px; }
+  .top nav { gap: 16px; }
+  section + section { margin-top: 44px; }
+  .inputs { gap: 12px 18px; padding: 12px 16px 14px; }
+  .f input { width: 92px; }
+  .fib { gap: 10px; }
+  .seg button { padding: 0 13px; }
+  .pair, .pair.places { display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
+  .pair .result { order: -1; }
+  .verdict { font-size: 25px; }
+  .groups { grid-template-columns: 1fr; margin-bottom: 18px; }
+  .verdict.low, .verdict.outside { font-size: 20px; }
+  #find { width: 100%; }
+  .methods dl { columns: 1; }
+  .legend ul { font-size: 13px; }
+}
+@media (min-width: 901px) and (max-width: 1080px) {
+  .columns { gap: 0 14px; }
+  .columns strong { font-size: 16.5px; }
+}
+@media (max-width: 600px) {
+  .stack, .stack tbody, .stack tr, .stack th, .stack td { display: block; padding: 0; border: 0; }
+  .stack thead { display: none; }
+  .stack tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .stack tbody th { font-size: 18px; font-weight: 650; }
+  .stack td::before { content: attr(data-l); display: block; margin-top: 7px; font-size: 15px; font-weight: 650; }
+}
+@media (max-width: 420px) {
+  .columns { gap: 0 14px; }
+  .columns strong { font-size: 16.5px; }
+  .columns b, .columns span { font-size: 14px; }
+  .others { gap: 0 16px; }
+  .others dt { font-size: 14px; }
+  .top nav { gap: 13px; font-size: 15px; }
+}
+@media (max-width: 389px) {
+  .inputs { gap: 12px 14px; padding: 12px 14px 14px; }
+  .f input { width: 84px; }
+  .fib { gap: 8px; }
+}
+@media (max-width: 355px) {
+  #chart.small .nm { font-size: 13px; }
+  .columns strong { font-size: 14.5px; }
+}
+/* ── Print ── */
+@media print {
+  :root { color-scheme: light; }
+  .skip, .top nav, #find, #whole, .act, .link { display: none !important; }
+  .pair, .pair.places { display: grid; gap: 0 28px; align-items: start; }
+  .pair, .pair.places { grid-template-columns: 1fr 1fr; }
+  .groups { grid-template-columns: 1.2fr 1fr; gap: 0 28px; }
+  .pair .result { order: 0; }
+  #chart { height: auto; }
+  .pair, .methods tr, .methods h2 { break-inside: avoid; }
+  .methods h2 { break-after: avoid; }
+  .columns { gap: 0 12px; }
+  .columns strong { font-size: 15.5px; }
+  #places { break-before: page; margin-top: 0; }
+  #map, #over { height: auto !important; }
+  #over { height: 100% !important; }
+  #say, #back { display: none; }
+  .methods { font-size: 14.5px; }
+  footer { margin: 24px 0 0; font-size: 13px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the planner</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" id="home" href="./">Liver Stiffness Planner</a>
+    <nav aria-label="Pages"><a id="to-places" href="?view=counties">Counties</a><a id="to-methods" href="?view=methods">Methods</a></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p class="status">The planner works in the browser. Turn on JavaScript to use it.</p></noscript>
+    <div id="planner">
+      <!-- ── Patient ── -->
+      <section id="patient" aria-labelledby="h-patient">
+        <h1 id="h-patient">Who should undergo liver stiffness measurement (LSM) first?</h1>
+        <p class="lede">Where access to LSM is limited, the proposed strategy prioritizes adults with diabetes or obesity in this order.</p>
+        <dl class="groups">
+          <div><dt><i></i>First priority</dt><dd>Adults with both diabetes and a body mass index (BMI) of 35 or more, even if their fibrosis-4 index (FIB-4) is low, and adults with a high FIB-4</dd></div>
+          <div><dt><i></i>Second priority</dt><dd>Other adults with an indeterminate FIB-4 or a BMI of <span class="nb">40 or more</span></dd></div>
+        </dl>
+        <p id="wrong-data" class="status" role="status" hidden></p>
+        <div id="patient-in" hidden>
+          <form class="inputs" id="form" autocomplete="off" aria-label="Patient">
+            <div class="f"><label for="age">Age, years</label><input id="age" type="text" inputmode="numeric" maxlength="3"></div>
+            <fieldset class="f"><legend>Diabetes</legend><div class="seg" id="dm"><button type="button" data-v="1">Yes</button><button type="button" data-v="0">No</button></div></fieldset>
+            <div class="f"><label for="bmi">BMI, kg/m²</label><input id="bmi" type="text" inputmode="decimal" maxlength="5"></div>
+            <div class="f"><label for="fib4">FIB-4</label><div class="fib"><input id="fib4" type="text" inputmode="decimal" maxlength="5"><button type="button" class="link" id="calc" aria-expanded="false" aria-controls="labs">or calculate it</button></div></div>
+            <p class="f" id="example"></p>
+            <div class="labs" id="labs" hidden>
+              <div class="f"><label for="ast">AST, U/L</label><input id="ast" type="text" inputmode="numeric" maxlength="5"></div>
+              <div class="f"><label for="alt">ALT, U/L</label><input id="alt" type="text" inputmode="numeric" maxlength="5"></div>
+              <div class="f"><label for="plt">Platelets, 10³/µL</label><input id="plt" type="text" inputmode="numeric" maxlength="5"></div>
+            </div>
+          </form>
+          <div class="pair">
+            <div>
+              <p class="cap" id="chart-cap"></p>
+              <svg id="chart" role="img" aria-labelledby="chart-say"></svg>
+              <p class="sr" id="chart-say"></p>
+              <ul class="key">
+                <li id="key-dot"><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="var(--ink)"/></svg>This patient</li>
+                <li id="key-beyond" hidden>This patient is not in the chart (BMI below 30)</li>
+                <li><svg width="30" height="12" aria-hidden="true"><path d="M0 6H30" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="8 5"/></svg><span id="key-line"></span></li>
+              </ul>
+            </div>
+            <div class="result">
+              <p id="wrong" hidden></p>
+              <div id="answer">
+                <p class="who">Proposed strategy</p>
+                <p id="verdict" class="verdict"></p>
+                <p class="why" id="why"></p>
+                <div class="hundred"><svg class="d" id="hundred" viewBox="0 0 116 116" aria-hidden="true"></svg><p id="of"></p></div>
+                <dl class="others">
+                  <div><dt id="a-name">AASLD 2023 guidance</dt><dd id="a-says"></dd><dd id="a-why"></dd></div>
+                  <div><dt>AGA 2026 pathway</dt><dd id="g-says"></dd><dd id="g-why"></dd></div>
+                </dl>
+                <p class="note" id="note"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Counties ── -->
+      <section id="places" aria-labelledby="h-places">
+        <div>
+          <h2 id="h-places" tabindex="-1">How many adults would have first priority for LSM in each county?</h2>
+          <form id="find" role="search" autocomplete="off" hidden><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list" aria-label="Find a county, state, or city" placeholder="Find a county, state, or city" spellcheck="false"><ul id="q-list" role="listbox" aria-label="Places" hidden></ul></form>
+        </div>
+        <p id="status" class="status" role="status">Loading the counties</p>
+        <div class="pair places" id="places-in" hidden>
+          <div>
+            <div class="legend"><p class="cap">Adults with first priority for LSM, per 1,000 adults</p><ul id="legend"></ul></div>
+            <div id="mapwrap"><canvas id="map" role="img" aria-label="Map of US counties. Use the search field to choose a place with the keyboard."></canvas><svg id="over" aria-hidden="true"><path id="hov"/><path id="edge"/><path id="sel"/></svg><div id="tip" hidden></div><button type="button" class="act" id="whole" hidden>Whole country</button></div>
+            <p id="map-note">First priority is for adults with both diabetes and a BMI of 35 or more, even if their FIB-4 is low, and for adults with diabetes or obesity whose FIB-4 is high. Select a county to see its numbers. The estimates are modeled, and differences between counties are uncertain.</p>
+          </div>
+          <div>
+            <h3 id="place"></h3>
+            <p id="first"></p>
+            <p class="cap" style="margin-top:16px">Adults undergoing LSM, per 1,000 adults</p>
+            <ul class="key" style="margin-top:4px"><li><svg class="d" width="14" height="14" aria-hidden="true"><circle class="r" cx="7" cy="7" r="5"/></svg>Elevated stiffness (identified)</li><li><svg class="d" width="14" height="14" aria-hidden="true"><circle class="p" cx="7" cy="7" r="5"/></svg>Not elevated</li></ul>
+            <div class="columns" id="columns"></div>
+            <div class="says" id="says"></div>
+            <details><summary>95% confidence intervals</summary><table><thead><tr><th scope="col">Per 1,000 adults</th><th scope="col">Undergoing LSM</th><th scope="col">Identified</th></tr></thead><tbody id="ci"></tbody></table><p id="ci-note">Numbers in the text were calculated before rounding.</p></details>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── Methods ── -->
+    <article id="methods" class="methods" hidden>
+      <h1 id="m-title" tabindex="-1">Methods</h1>
+      <h2>Strategies</h2>
+      <table class="stack">
+        <thead><tr><th scope="col">Approach</th><th scope="col">FIB-4 is recommended for adults with</th><th scope="col">Adults who undergo LSM</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://doi.org/10.1097/HEP.0000000000000323">AASLD 2023 guidance</a></th><td data-l="FIB-4 is recommended for adults with">Diabetes, or a BMI of 30 or more and another metabolic risk factor</td><td data-l="Adults who undergo LSM">FIB-4 of 1.30 or more (2.0 or more in adults older than 65 years)</td></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1053/j.gastro.2026.01.047">AGA 2026 pathway</a></th><td data-l="FIB-4 is recommended for adults with">Diabetes, or a BMI of 25 or more (23 or more in Asian adults) and another metabolic risk factor</td><td data-l="Adults who undergo LSM">FIB-4 of 1.30 or more (2.0 or more in adults aged 65 years or older)</td></tr>
+          <tr><th scope="row">Proposed strategy</th><td data-l="FIB-4 is recommended for adults with">As in AASLD 2023 guidance</td><td data-l="Adults who undergo LSM">First priority: adults with both diabetes and a BMI of 35 or more, even if their FIB-4 is low, and adults with a FIB-4 above 2.67. Second priority: other adults with an indeterminate FIB-4, who still require LSM, and other adults with a BMI of 40 or more</td></tr>
+        </tbody></table>
+      <p style="margin-top:12px">Other adults with a BMI of 40 or more have second priority even if their FIB-4 is low, because elevated stiffness was at least as frequent in them (31%) as in adults with an indeterminate FIB-4 (24%).</p>
+      <p>Both guidelines name direct referral to a specialist as an option for adults with a FIB-4 above 2.67. They also permit LSM in some adults with a low FIB-4, e.g., in type 2 diabetes if elastography is available, and AASLD guidance advises clinicians to consider LSM in adults younger than 35 years with metabolic risk factors. The numbers in the planner do not include these measurements. The guidelines also recommend FIB-4 for reasons that the planner does not consider, such as elevated aminotransferases.</p>
+      <h2>Adults with elevated stiffness</h2>
+      <p>The numbers shown for a patient, e.g., 39 of 100, are weighted estimates from the <a href="https://wwwn.cdc.gov/nchs/nhanes/">National Health and Nutrition Examination Survey</a> (NHANES), which examines a representative sample of the US population and measured liver stiffness by vibration-controlled transient elastography regardless of FIB-4. We combined the surveys of 2017 to March 2020 and August 2021 to August 2023 (12,139 adults). The numbers for a high and an indeterminate FIB-4 include adults of every BMI, with and without diabetes, for whom AASLD 2023 guidance recommends FIB-4. Those for a low FIB-4 without diabetes include only adults with another metabolic risk factor. For adults with an indeterminate FIB-4 who have a BMI of 40 or more, or of 35 or more with diabetes, the survey allows no separate estimate, and the planner shows the number for the same group with a low FIB-4. It shows no number for adults with a high FIB-4 for whom only the AGA 2026 pathway recommends FIB-4, because the survey included too few of them.</p>
+      <h2>Estimates for the nation, states, and counties</h2>
+      <p>The national numbers are direct estimates from the same survey. For the proposed strategy, all numbers count only the adults with first priority, who undergo LSM first. Compared with AASLD 2023 guidance, the proposed strategy would identify 43% more adults with elevated stiffness (95% CI 22% to 69%) with about as many measurements (6% fewer; 95% CI 19% fewer to 8% more). Compared with the AGA 2026 pathway, it would identify about as many adults (15% more; 95% CI 3% fewer to 37% more) with 43% fewer measurements (95% CI 33% to 51%).</p>
+      <p>The survey does not show where its participants reside, so the numbers for states and counties are modeled. We related the results of the participants to their characteristics, such as age, race and ethnicity, income, obesity, and diabetes. We then weighted the participants to match the residents of every census tract, an area of about 4,000 residents. The characteristics of the residents are from the <a href="https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/">American Community Survey</a> and <a href="https://doi.org/10.5888/pcd19.210459">PLACES</a>, the local health estimates of the Centers for Disease Control and Prevention. The method adapts <a href="https://doi.org/10.1093/aje/kwu018">multilevel regression and poststratification</a>. Lastly, we lowered the estimates by 3% to 13%, depending on the outcome, so that all counties together equal the national survey estimate. The confidence intervals also account for differences between places that these characteristics do not explain. Nearly all county intervals include the national value, so differences between counties are uncertain.</p>
+      <h2>Distance</h2>
+      <p>The planner gives the percentage of adults needing LSM under AASLD 2023 guidance who reside more than 25 miles (40 km) from the nearest clinician known to perform it, i.e., a clinician who billed <a href="https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service">Medicare</a> for LSM in 11 or more beneficiaries in 2024. Medicare does not publish the addresses of clinicians with fewer beneficiaries, so some adults reside closer to LSM than shown. Others may reside farther from it, because more than a third of these clinicians are radiologists, who may interpret images remotely. Distance is the straight line between the central points of the census tract of residence and of the ZIP code area of the clinician.</p>
+      <h2>Limitations</h2>
+      <p>The numbers describe groups of adults and not the probability in an individual patient. Stiffness was measured once and without biopsy, and severe obesity can increase it without fibrosis. With cutoffs that increase with BMI, the proposed strategy would identify 24% instead of 43% more adults than AASLD 2023 guidance. For estimated fibrosis of stage 3 or higher, it would identify about as many adults as AASLD 2023 guidance but 21% fewer than the AGA 2026 pathway, which requires more measurements. Elevated stiffness was also less common in 8 local studies than in similar participants of the survey. If this difference applied nationally, stiffness would be elevated in 31% instead of 39% of adults with diabetes, a BMI of 35 or more, and a low FIB-4, and in 19% instead of 24% of adults with an indeterminate FIB-4. Developing and evaluating the strategy in the same survey may overestimate its advantage, although either survey period alone would have led to the same strategy. The strategy has not been tested prospectively.</p>
+      <h2>Definitions</h2>
+      <dl>
+        <div><dt>FIB-4</dt><dd>Age × aspartate aminotransferase (AST) ÷ (platelets × the square root of alanine aminotransferase, ALT), an <a href="https://doi.org/10.1002/hep.21178">index of fibrosis</a>. It is low below 1.30 (below 2.0 in <a href="https://doi.org/10.1038/ajg.2016.453">older adults</a>), indeterminate up to 2.67, and high above 2.67.</dd></div>
+        <div><dt>Elevated stiffness</dt><dd>Liver stiffness of 8 kPa or more by vibration-controlled transient elastography.</dd></div>
+        <div><dt>Diabetes</dt><dd>Diagnosed diabetes, hemoglobin A1c of 6.5% or more, or fasting glucose of 126 mg/dL or more.</dd></div>
+        <div><dt>Severe obesity</dt><dd>BMI of 35 kg/m² or more.</dd></div>
+        <div><dt>Other metabolic risk factor</dt><dd>Prediabetes, high blood pressure, high triglycerides, or low high-density lipoprotein cholesterol. The AGA pathway also counts an increased waist circumference. AASLD guidance does not state how many factors are required with obesity, and the planner assumes at least 1.</dd></div>
+        <div><dt>County</dt><dd>County or county equivalent. In Connecticut, these are the 9 planning regions that replaced the counties in 2022.</dd></div>
+      </dl>
+      <h2>Download</h2>
+      <p>All numbers with their confidence intervals: <a href="data/counties.csv" download>counties</a> and <a href="data/states.csv" download>states</a> (CSV files).</p>
+      <h2>Citation</h2>
+      <p id="cite">Liver Stiffness Planner, version 1.0. Published December 24, 2026.</p>
+      <p>The planner accompanies an unpublished study of liver stiffness measurement in US adults.</p>
+      <p style="margin-top:22px"><a id="back" href="./">Back to the planner</a></p>
+    </article>
+  </main>
+  <footer>
+    <p>AASLD, American Association for the Study of Liver Diseases; AGA, American Gastroenterological Association; ALT, alanine aminotransferase; AST, aspartate aminotransferase; BMI, body mass index; CI, confidence interval; FIB-4, fibrosis-4 index; LSM, liver stiffness measurement.</p>
+    <p>The planner is for clinicians and does not replace clinical judgment. The results have not been peer reviewed. Stiffness data are from the National Health and Nutrition Examination Survey, 2017 to 2023 (12,139 adults). Entered values stay in the browser.</p>
+  </footer>
+</div>
+<p id="say" class="sr" aria-live="polite"></p>
+<script>
+'use strict';
+// ── Guidelines and proposed strategy ──
+// p: age (years), dm (diabetes), bmi (kg/m2), fib4
+const HIGH = 2.67;
+const cutoffs = (age) => ({ aasld: age > 65 ? 2 : 1.3, aga26: age >= 65 ? 2 : 1.3 });
+const fib4of = (age, ast, alt, platelets) => (age * ast) / (platelets * Math.sqrt(alt));
+const half = (x) => Math.floor(x + 0.5);  // round half up
+
+function assess(p) {
+  const cut = cutoffs(p.age);
+  const level = (c) => (p.fib4 > HIGH ? 'high' : p.fib4 >= c ? 'middle' : 'low');
+  const by = { aasld: p.dm || p.bmi >= 30, aga26: p.dm || p.bmi >= 25 };
+  const severe = p.dm && p.bmi >= 35;
+  const at = level(cut.aasld);
+  const low = 'FIB-4 is low' + (at === 'low' && p.fib4 >= 1.3 ? ' (below 2.00 at this age)' : '');
+
+  // proposed strategy
+  let order;
+  let why;
+  if (!by.aasld) {
+    order = 'outside';
+    why = 'The strategy covers only adults who have diabetes or a BMI of 30 or more.'
+      + (at === 'high' ? ' However, a FIB-4 above 2.67 requires clinical evaluation.' : '');
+  } else if (at === 'high') {
+    order = 'first';
+    why = 'FIB-4 is high (above 2.67).';
+  } else if (severe) {
+    order = 'first';
+    why = at === 'low'
+      ? low + ', but with both diabetes and severe obesity (BMI of 35 or more), elevated stiffness is more common than with an indeterminate FIB-4.'
+      : 'The patient has both diabetes and severe obesity (BMI of 35 or more).';
+  } else if (at === 'middle') {
+    order = 'second';
+    why = 'FIB-4 is indeterminate, so LSM is still required. Where access to LSM is limited, adults with first priority undergo it earlier.';
+  } else if (p.bmi >= 40) {
+    order = 'second';
+    why = low + ', but with a BMI of 40 or more, elevated stiffness is at least as common as with an indeterminate FIB-4.';
+  } else {
+    order = 'low';
+    why = low + ', and BMI is below ' + (p.dm ? 35 : 40) + '.';
+  }
+
+  // guideline recommendations
+  const guideline = (tag, lowest) => {
+    const k = level(cut[tag]);
+    const c = cut[tag].toFixed(2);
+    if (!by[tag]) {
+      return {
+        says: 'FIB-4 not generally recommended',
+        why: 'Without diabetes, FIB-4 is recommended only from a BMI of ' + lowest + '.',
+        at: 'none'
+      };
+    }
+    const wider = by.aasld ? '.' : ', and BMI is ' + lowest + ' or more.';
+    if (k === 'high') {
+      return { says: 'LSM or specialist referral recommended', why: 'FIB-4 is high (above 2.67)' + wider, at: k };
+    }
+    if (k === 'middle') {
+      return { says: 'LSM recommended', why: 'FIB-4 is indeterminate (' + c + ' to 2.67)' + wider, at: k };
+    }
+    if (p.age < 35) {
+      return {
+        says: tag === 'aasld' ? 'LSM should be considered' : 'LSM may be considered',
+        why: 'FIB-4 is less accurate in adults younger than 35 years.',
+        at: k
+      };
+    }
+    if (tag === 'aga26' && p.fib4 >= 1.3) {
+      return {
+        says: 'LSM may be considered',
+        why: 'FIB-4 is 1.30 to 2.00, and the pathway permits LSM if several risk factors are present.',
+        at: k
+      };
+    }
+    return {
+      says: 'LSM not generally recommended',
+      why: 'FIB-4 is low (below ' + c + ')'
+        + (p.dm ? ', but LSM is permitted in type 2 diabetes.'
+          : tag === 'aasld' ? ', but LSM is permitted with prediabetes or 2 or more metabolic risk factors.' : '.'),
+      at: k
+    };
+  };
+  const aasld = guideline('aasld', 30);
+  const aga26 = guideline('aga26', 25);
+
+  // matching NHANES group
+  const step = p.bmi >= 40 ? 40 : p.bmi >= 35 ? 35 : p.bmi >= 30 ? 30 : p.dm ? 0 : 25;
+  const cell = severe ? 'both' : (p.dm ? 'diabetes_' : 'none_') + step;
+  let group = null;
+  let instead = false;
+  if (by.aasld) {
+    instead = at === 'middle' && (severe || p.bmi >= 40);  // no estimate for indeterminate FIB-4
+    group = at === 'high' ? 'high' : at === 'low' || instead ? cell : 'middle';
+  } else if (by.aga26) {
+    group = aga26.at === 'low' ? cell : aga26.at === 'middle' ? 'aga26' : null;
+  }
+
+  const notes = [];
+  if (order === 'outside' && at !== 'high') {
+    notes.push('The guidelines also recommend FIB-4 for other reasons, e.g., elevated aminotransferases.');
+  }
+  if (p.bmi >= 35 && ['first', 'second'].includes(order)) {
+    notes.push('Severe obesity can increase stiffness without fibrosis, so an elevated value should be confirmed before treatment.');
+  }
+  if (!p.dm && p.bmi >= 23 && p.bmi < 25) {
+    notes.push('In Asian adults, the AGA pathway applies from a BMI of 23.');
+  }
+  return { cut, order, why, aasld, aga26, group, instead, note: notes.join(' ') };
+}
+
+const SPAN = { 0: 'below 30', 25: 'of 25 to 29.9', 30: 'of 30 to 34.9', 35: 'of 35 to 39.9', 40: 'of 40 or more' };
+function groupName(key) {
+  if (key === 'high') { return 'US adults with diabetes or obesity and a high FIB-4'; }
+  if (key === 'middle') { return 'US adults with diabetes or obesity and an indeterminate FIB-4'; }
+  if (key === 'aga26') { return 'US adults for whom only the AGA 2026 pathway recommends LSM'; }
+  if (key === 'both') { return 'US adults with a low FIB-4, diabetes, and a BMI of 35 or more'; }
+  const [kind, step] = key.split('_');
+  return 'US adults with a low FIB-4'
+    + (kind === 'diabetes' ? ', diabetes, and a BMI ' + SPAN[step] : ' and a BMI ' + SPAN[step] + ' but without diabetes');
+}
+
+// Check the input values
+function problem(p) {
+  if (!(p.age >= 18 && p.age <= 110)) { return ['age', 'Enter an age of 18 to 110 years.']; }
+  if (!(p.bmi >= 10 && p.bmi <= 100)) { return ['bmi', 'Enter a BMI of 10 to 100.']; }
+  if (p.tests && !(p.fib4 > 0)) { return ['fib4', 'Enter AST, ALT, and platelets (in 10\u00b3/\u00b5L) to calculate FIB-4.']; }
+  if (!(p.fib4 > 0 && p.fib4 <= 100)) { return ['fib4', 'Enter a FIB-4 of 0.01 to 100, or calculate it from the blood tests.']; }
+  return null;
+}
+
+// ── Counties and states ──
+// Two significant digits
+function about(x) {
+  const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(x))) - 1);
+  return (half(Math.abs(x) / k) * k).toLocaleString('en-US');
+}
+
+// Proposed strategy vs AASLD 2023, in adults
+function against(adults, n) {
+  return ['identified', 'selected'].map((k) => {
+    const [a, b] = ['first_', 'aasld_'].map((t) => n[t + k][0]);
+    const x = ((a - b) * adults) / 1000;
+    return half(a) === half(b) || Math.abs(x) < 1.5 ? 'about as many' : 'about ' + about(x) + (x > 0 ? ' more' : ' fewer');
+  });
+}
+
+// Map classes (adults with first priority per 1,000)
+const CLASSES = {
+  shade: [0, 2, 4, 5],
+  labels: ['Below 45', '45 to 64', '65 to 84', '85 or more'],
+  of: (v) => [45, 65, 85].filter((t) => half(v) >= t).length
+};
+
+// ── Place names ──
+const plain = (s) => s.normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[.\u0027\u2019]/g, '')
+  .replace(/\bsaint(e?)\b/g, 'st$1')
+  .replace(/[^a-z0-9]+/g, ' ')
+  .replace(/\bft (?=[a-z])/g, 'fort ')
+  .replace(/\bmt (?=[a-z])/g, 'mount ')
+  .replace(/\b(d|o|mc) (?=[a-z])/g, '$1')
+  .trim();
+
+// Search results, best match first
+function match(index, typed, most) {
+  const whole = plain(typed);
+  const words = whole.split(' ').filter(Boolean);
+  if (!words.length) { return []; }
+  const out = [];
+  for (const e of index) {
+    if (!words.every((w) => e.words.some((x) => x.startsWith(w)))) { continue; }
+    const short = e.words[e.words.length - 1];
+    const all = e.words.join(' ');
+    const isState = e.kind === 'state';
+    const bare = e.kind === 'county'
+      ? e.name.replace(/ (county|parish|(city and )?borough|census area|municipality|planning region|city)$/, '')
+      : e.name;
+    const large = e.kind === 'county' && e.name === whole + ' city' && e.adults > 150000;  // independent cities
+    const rank = large || (e.kind !== 'city' && e.name === whole) ? -1
+      : bare === whole || (isState ? short === whole : e.name + ' ' + short === whole || all === whole + ' ' + short) ? 0
+        : all.startsWith(whole) ? 1
+          : whole.startsWith(e.name + ' ') ? 2
+            : e.name.startsWith(words[0]) ? 3 : 4;
+    out.push([rank, words.filter((w) => e.words.includes(w)).length, e]);
+  }
+  return out
+    .sort((a, b) => a[0] - b[0] || b[1] - a[1]
+      || (b[2].kind === 'state') - (a[2].kind === 'state') || b[2].adults - a[2].adults)
+    .slice(0, most)
+    .map((r) => r[2]);
+}
+(() => {
+  // ── Helpers ──
+  const $ = (id) => document.getElementById(id);
+  const ROOT = document.documentElement;
+  const put = (node, ...kids) => {
+    node.replaceChildren(...kids.filter((k) => k !== null && k !== undefined));
+    return node;
+  };
+  const el = (tag, props, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props || {});
+    n.append(...kids);
+    return n;
+  };
+  const draw = (tag, attrs, text) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs || {}) {
+      if (k === 'fill' || k === 'stroke') { n.style[k] = attrs[k]; } else { n.setAttribute(k, attrs[k]); }
+    }
+    if (text !== undefined) { n.textContent = text; }
+    return n;
+  };
+  const getJSON = (url) => fetch(url).then((r) => {
+    if (!r.ok) { throw new Error(url); }
+    return r.json();
+  });
+  const count = (n) => n.toLocaleString('en-US');
+  // Keep FIB-4 on one line
+  const whole = (node) => {
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const list = [];
+    while (walk.nextNode()) {
+      if (walk.currentNode.data.includes('FIB-4') && walk.currentNode.parentNode.className !== 'nb') {
+        list.push(walk.currentNode);
+      }
+    }
+    for (const t of list) {
+      t.replaceWith(...t.data.split(/(FIB-4[.,)]?)/).filter(Boolean)
+        .map((s) => (s.startsWith('FIB-4') ? el('span', { className: 'nb' }, s) : s)));
+    }
+  };
+  const BRAND = 'Liver Stiffness Planner';
+  let STUDY = null;
+
+  // ── Patient ──
+  const P = { age: 52, dm: true, bmi: 38, fib4: 0.95 };
+  const read = (id) => {
+    const t = $(id).value.trim().replace(',', '.');
+    return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : NaN;
+  };
+  let spoken = 0;
+
+  function fillInputs() {
+    $('age').value = P.age;
+    $('bmi').value = P.bmi;
+    $('fib4').value = P.fib4.toFixed(2);
+    press($('dm'), P.dm ? '1' : '0');
+  }
+  function press(group, value) {
+    for (const b of group.children) { b.setAttribute('aria-pressed', String(b.dataset.v === value)); }
+  }
+
+  function patient(entered) {
+    // announce the result to screen readers
+    const tell = (text) => {
+      if (!entered) { return; }
+      clearTimeout(spoken);
+      spoken = setTimeout(() => { $('say').textContent = text; }, 900);
+    };
+    const wrong = problem(P);
+    for (const id of ['age', 'bmi', 'fib4']) {
+      $(id).setAttribute('aria-invalid', String(Boolean(wrong) && wrong[0] === id));
+    }
+    $('answer').hidden = Boolean(wrong);
+    $('wrong').hidden = !wrong;
+    $('wrong').textContent = wrong ? wrong[1] : '';
+    aside();
+    if (wrong) {
+      chart(null);
+      tell(wrong[1]);
+      return;
+    }
+    const r = assess(P);
+    const title = {
+      first: 'First priority for LSM',
+      second: 'Second priority for LSM',
+      low: 'LSM not generally recommended',
+      outside: 'Outside the strategy'
+    }[r.order];
+    $('verdict').textContent = title;
+    $('verdict').className = 'verdict ' + r.order;
+    $('why').textContent = r.why;
+    const v = r.group && STUDY.groups[r.group].map(half);
+    $('of').parentNode.hidden = !v;
+    if (v) {
+      put($('hundred'), ...Array.from({ length: 100 }, (_, i) => draw('circle', {
+        cx: 5.8 + 11.6 * (i % 10),
+        cy: 110.2 - 11.6 * Math.floor(i / 10),
+        r: 4.6,
+        class: i < v[0] ? 'r' : 'p'
+      })));
+      put(
+        $('of'),
+        el('strong', {}, v[0] + ' of 100 '),
+        groupName(r.group) + ' had elevated stiffness of 8 kPa or more ',
+        el('span', { className: 'nb' }, '(95% CI ' + v[1] + ' to ' + v[2] + ').'),
+        (r.instead ? ' The survey allows no separate estimate if FIB-4 is indeterminate, as in this patient.' : '')
+      );
+    }
+    for (const [tag, k] of [['aasld', 'a'], ['aga26', 'g']]) {
+      $(k + '-says').textContent = r[tag].says;
+      $(k + '-why').textContent = r[tag].why;
+    }
+    // one entry if both guidelines agree
+    const same = r.aasld.says === r.aga26.says && r.aasld.why === r.aga26.why;
+    $('a-name').textContent = same ? 'AASLD 2023 guidance and AGA 2026 pathway' : 'AASLD 2023 guidance';
+    $('a-name').parentNode.style.gridColumn = same ? '1 / -1' : '';
+    $('g-says').parentNode.hidden = same;
+    $('note').textContent = r.note;
+    $('note').hidden = !r.note;
+    whole($('answer'));
+    chart(r);
+    tell('Proposed strategy: ' + title + '. AASLD 2023 guidance: ' + r.aasld.says + '. AGA 2026 pathway: ' + r.aga26.says + '.');
+  }
+
+  // ── Chart (BMI by FIB-4) ──
+  const VIEW = { get bmi() { return [P.dm ? 20 : 30, 50]; }, fib4: [0, 4] };
+  let frame = null;
+  function chart(r) {
+    const box = $('chart');
+    const w = Math.round(box.parentNode.clientWidth);
+    const small = w < 480;
+    if (!w || !STUDY) { return; }
+    const h = Math.round(small ? 320 : Math.min(400, w * 0.65));
+    const left = small ? 95 : 106;
+    const bottom = h - 48;
+    const top = 8;
+    const right = w - 4;
+    const X = (b) => left + ((b - VIEW.bmi[0]) / (VIEW.bmi[1] - VIEW.bmi[0])) * (right - left);
+    const Y = (f) => bottom - ((f - VIEW.fib4[0]) / (VIEW.fib4[1] - VIEW.fib4[0])) * (bottom - top);
+    frame = { left, right, top, bottom };
+    const cut = cutoffs(P.age || 0);
+    const c = cut.aasld;
+    const out = [];
+    const area = (points, fill, more) => out.push(draw('path', {
+      d: 'M' + points.map(([b, f]) => X(b).toFixed(1) + ' ' + Y(f).toFixed(1)).join('L') + 'Z',
+      fill,
+      ...more
+    }));
+    const rect = (b0, b1, f0, f1, fill, more) => area([[b0, f0], [b1, f0], [b1, f1], [b0, f1]], fill, more);
+    const word = (x, y, text, ink, cls, anchor) => out.push(draw('text', {
+      x: x.toFixed(1), y: y.toFixed(1), 'text-anchor': anchor || 'middle', fill: ink, class: cls || ''
+    }, text));
+    const inside = (v, [a, b]) => Math.min(b, Math.max(a, v));
+    const beyond = Boolean(r) && !P.dm && P.bmi < VIEW.bmi[0];
+    const dot = r && !beyond && [
+      Math.min(right - 9, Math.max(left + 9, X(inside(P.bmi, VIEW.bmi)))),
+      Math.min(bottom - 9, Math.max(top + 9, Y(inside(P.fib4, VIEW.fib4))))
+    ];
+
+    // field labels, clear of the patient marker
+    const free = (b, f0, f1, wide, high) => {
+      const y = (Y(f0) + Y(f1)) / 2;
+      const most = (Y(f0) - Y(f1)) / 2 - high - 2;
+      if (!dot || Math.abs(dot[0] - X(b)) > wide + 12 || Math.abs(dot[1] - y) > high + 14) { return y; }
+      const z = dot[1] >= y ? Math.max(y - most, dot[1] - high - 14) : Math.min(y + most, dot[1] + high + 14);
+      return Math.abs(dot[1] - z) < high + 10.5 ? NaN : z;
+    };
+    const lines = (b, f0, f1, wide, names, ink, cls) => {
+      const y = free(b, f0, f1, wide, 8 * names.length);
+      if (y) {
+        names.forEach((t, i) => word(X(b), y + 12 - 8 * names.length + (small ? 17 : 20) * i, t, ink, cls || 'no'));
+      }
+    };
+    const named = (b, f0, f1, name, ink, narrow) => {
+      if (small && narrow) {
+        lines(b, f0, f1, 34, name.split(' '), ink, 'nm');
+        return;
+      }
+      const y = free(b, f0, f1, small ? 62 : 74, 8);
+      if (y) { word(X(b), y + 6, name, ink, 'nm'); }
+    };
+    const none = (b) => (w < 320
+      ? lines(b, 0, c, 44, ['LSM not', 'generally', 'recommended'], 'var(--t0)')
+      : lines(b, 0, c, small ? 54 : 62, ['LSM not generally', 'recommended'], 'var(--t0)'));
+
+    if (P.dm) {
+      rect(20, 35, 0, c, 'var(--d0)');
+      rect(20, 35, c, HIGH, 'var(--d2)');
+      area([[20, HIGH], [35, HIGH], [35, 0], [50, 0], [50, 4], [20, 4]], 'var(--d4)');
+      none(27.5);
+      named(27.5, c, HIGH, 'Second priority', 'var(--t2)', true);
+      named(35, HIGH, 4, 'First priority', 'var(--t4)');
+    } else {
+      rect(30, 40, 0, c, 'var(--d0)');
+      rect(30, 50, HIGH, 4, 'var(--d4)');
+      area([[30, HIGH], [30, c], [40, c], [40, 0], [50, 0], [50, HIGH]], 'var(--d2)');
+      none(35);
+      named(40, c, HIGH, 'Second priority', 'var(--t2)');
+      named(40, HIGH, 4, 'First priority', 'var(--t4)');
+    }
+
+    // guideline cutoff
+    const d = 'M' + left + ' ' + Y(c).toFixed(1) + 'H' + right;
+    out.push(
+      draw('path', { d, stroke: 'var(--bg)', 'stroke-width': 6, 'stroke-opacity': 0.85 }),
+      draw('path', { d, stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-dasharray': '8 5' })
+    );
+
+    // axes
+    out.push(draw('path', {
+      d: 'M' + left + ' ' + top + 'V' + bottom + 'H' + right,
+      fill: 'none',
+      stroke: 'var(--line)',
+      'stroke-width': 1.5
+    }));
+    for (const b of P.dm ? [20, 35, 50] : [30, 40, 50]) {
+      word(X(b), bottom + 19, String(b), 'var(--ink)', '', b === 50 ? 'end' : 'middle');
+    }
+    word((left + right) / 2, bottom + 41, 'BMI, kg/m²', 'var(--ink)', 'ax');
+    for (const f of [c, HIGH]) { word(left - 7, Y(f) + 5, f.toFixed(2), 'var(--ink)', '', 'end'); }
+    for (const [f0, f1, ...rows] of [
+      [HIGH, 4, 'High FIB-4'],
+      [c, HIGH, 'Indeterminate', ...(Y(c) - Y(HIGH) < 60 ? [] : ['FIB-4'])],
+      [0, c, 'Low FIB-4']
+    ]) {
+      rows.forEach((t, i) => word(0, (Y(f0) + Y(f1)) / 2 + 5 + 17 * (i - (rows.length - 1) / 2), t, 'var(--ink)', 'ax', 'start'));
+    }
+
+    // patient
+    if (dot) {
+      out.push(draw('circle', {
+        cx: dot[0].toFixed(1), cy: dot[1].toFixed(1), r: 9, fill: 'var(--ink)', stroke: 'var(--bg)', 'stroke-width': 3
+      }));
+    }
+    box.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    box.setAttribute('height', h);
+    box.classList.toggle('small', small);
+    put(box, ...out);
+
+    // caption and key
+    $('chart-cap').textContent = 'Proposed strategy in adults with ' + (P.dm ? 'diabetes' : 'obesity but without diabetes');
+    $('key-dot').hidden = beyond;
+    $('key-beyond').hidden = !beyond;
+    $('key-line').textContent = cut.aasld === cut.aga26
+      ? 'Guidelines recommend LSM above this line'
+      : 'Guidelines recommend LSM above this line (at the age of 65 years, the AGA 2026 pathway above 2.00)';
+    $('chart-say').textContent = $('chart-cap').textContent + ' by BMI and FIB-4. '
+      + (P.dm
+        ? 'First priority with a FIB-4 above 2.67 or a BMI of 35 or more. Second priority with a BMI below 35 and a FIB-4 of ' + c.toFixed(2) + ' to 2.67.'
+        : 'First priority with a FIB-4 above 2.67. Second priority with a FIB-4 of ' + c.toFixed(2) + ' to 2.67, or with a BMI of 40 or more and a lower FIB-4.')
+      + ' LSM not generally recommended with a BMI ' + (P.dm ? 'below 35' : 'of 30 to 39.9') + ' and a lower FIB-4.';
+  }
+
+  // ── Inputs ──
+  let example = true;
+  let borrowed = true;  // FIB-4 of the example patient
+  function aside() {
+    const own = example
+      ? 'Example patient. Enter ' + (matchMedia('(max-width: 900px)').matches ? 'other values.' : 'values or select a point in the chart.')
+      : borrowed ? 'FIB-4 is still the example value.' : '';
+    $('example').textContent = (P.dm ? '' : 'Another metabolic risk factor is assumed, e.g., high blood pressure. ') + own;
+    whole($('example'));
+  }
+  function patientEvents() {
+    const changed = (fib4) => {
+      example = false;
+      if (fib4) { borrowed = false; }
+    };
+
+    // FIB-4 from blood tests
+    const TESTS = ['ast', 'alt', 'plt'];
+    const noTests = () => {
+      for (const id of TESTS) {
+        $(id).value = '';
+        $(id).setAttribute('aria-invalid', 'false');
+      }
+      P.tests = false;
+    };
+    const calculate = () => {
+      const v = TESTS.map((id) => ($(id).value.includes(',') ? NaN : read(id)));
+      const typed = TESTS.map((id) => $(id).value.trim() !== '');
+      const usable = v.map((x, i) => x > 0 && !(TESTS[i] === 'plt' && x > 2000));  // platelets in 10^3/uL
+      TESTS.forEach((id, i) => $(id).setAttribute('aria-invalid', String(typed[i] && !usable[i])));
+      P.tests = typed.includes(true);
+      if (!P.tests) { return; }
+      P.fib4 = usable.includes(false) || !(P.age > 0) ? NaN : half(fib4of(P.age, ...v) * 100) / 100;
+      $('fib4').value = P.fib4 > 0 ? P.fib4.toFixed(2) : '';
+    };
+
+    for (const id of ['age', 'bmi', 'fib4']) {
+      $(id).addEventListener('input', () => {
+        changed(id === 'fib4');
+        P[id] = id === 'bmi' ? half(read(id) * 10) / 10 : id === 'fib4' ? half(read(id) * 100) / 100 : read(id);
+        if (id === 'age') { calculate(); }
+        if (id === 'fib4') { noTests(); }
+        patient(true);
+      });
+    }
+    $('dm').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) { return; }
+      changed();
+      P.dm = b.dataset.v === '1';
+      press($('dm'), b.dataset.v);
+      patient(true);
+    });
+    $('form').addEventListener('submit', (e) => e.preventDefault());
+    $('calc').addEventListener('click', () => {
+      const open = $('labs').hidden;
+      $('labs').hidden = !open;
+      $('calc').setAttribute('aria-expanded', String(open));
+      if (open) { $('ast').focus(); }
+    });
+    for (const id of TESTS) {
+      $(id).addEventListener('input', () => {
+        changed(true);
+        calculate();
+        patient(true);
+      });
+    }
+
+    // Select a point in the chart
+    const place = (e) => {
+      const b = $('chart').getBoundingClientRect();
+      if (!frame) { return; }
+      const u = (v, a, z) => Math.min(1, Math.max(0, (v - a) / (z - a)));
+      const [b0, b1] = VIEW.bmi;
+      P.bmi = half((b0 + (b1 - b0) * u(e.clientX - b.left, frame.left, frame.right)) * 2) / 2;
+      P.fib4 = Math.max(0.05, half(4 * (1 - u(e.clientY - b.top, frame.top, frame.bottom)) * 20) / 20);
+      $('bmi').value = P.bmi;
+      $('fib4').value = P.fib4.toFixed(2);
+      changed(true);
+      noTests();
+      patient(true);
+    };
+    let from = null;
+    let drag = false;
+    $('chart').addEventListener('pointerdown', (e) => {
+      if (e.button || !e.isPrimary) { return; }
+      from = e.clientX;
+      drag = e.pointerType === 'mouse';
+      try { $('chart').setPointerCapture(e.pointerId); } catch (x) { /* capture not available */ }
+      if (drag) { place(e); }
+    });
+    $('chart').addEventListener('pointermove', (e) => {
+      if (from !== null && e.isPrimary && e.buttons === 1 && (drag || Math.abs(e.clientX - from) > 10)) {
+        drag = true;
+        place(e);
+      }
+    });
+    $('chart').addEventListener('pointerup', (e) => {
+      if (!e.isPrimary) { return; }
+      if (from !== null && !drag) { place(e); }
+      from = null;
+    });
+    $('chart').addEventListener('pointercancel', () => { from = null; });
+  }
+
+  // ── Places ──
+  const D = { nation: null, places: new Map(), index: [], adults: null };
+  const S = { place: 'US' };
+  const APPROACH = [['aasld', 'AASLD 2023 guidance'], ['aga26', 'AGA 2026 pathway'], ['first', 'Proposed strategy']];
+
+  function takeData(j) {
+    const named = (numbers) => Object.fromEntries(j.measures.map((m, i) => [m, numbers[i]]));
+    D.nation = {
+      id: 'US',
+      name: 'United States',
+      adults: j.nation[0],
+      far: j.nation[1],
+      n: { ...named(j.nation[2]), ...STUDY.nation }
+    };
+    D.places.set('US', D.nation);
+    const states = new Map();
+    for (const [id, name, ab, adults, far, numbers] of j.states) {
+      const s = { id, name, ab, adults, far, n: named(numbers), kind: 'state' };
+      states.set(id, s);
+      D.places.set(ab, s);
+    }
+    for (const [id, name, adults, far, numbers] of j.counties) {
+      const s = states.get(id.slice(0, 2));
+      const label = name === s.name ? name : name + ', ' + s.name;
+      D.places.set(id, { id, name: label, short: name, state: s.ab, adults, far, n: named(numbers), kind: 'county' });
+    }
+
+    // search index
+    const entry = (name, place, kind, side) => ({
+      name: plain(name),
+      label: name,
+      side,
+      place,
+      kind,
+      adults: D.places.get(place).adults,
+      words: plain(name).split(' ').concat(kind === 'state'
+        ? [plain(place)]
+        : [...plain(D.places.get(D.places.get(place).state).name).split(' '), D.places.get(place).state.toLowerCase()])
+    });
+    for (const s of states.values()) {
+      D.index.push(entry(s.name, s.ab, 'state', s.id === '11' ? 'District' : 'State'));
+    }
+    for (const [id, name] of j.counties) {
+      if (D.places.get(id).name !== name) {
+        D.index.push(entry(name, id, 'county', D.places.get(D.places.get(id).state).name));
+      }
+    }
+    for (const [name, ab, id] of j.cities) { D.index.push(entry(name, id, 'city', D.places.get(id).name)); }
+  }
+
+  // Dot columns per 1,000 adults
+  function columns(n) {
+    const of = APPROACH.map(([tag]) => [half(n[tag + '_selected'][0]), half(n[tag + '_identified'][0])]);
+    const rows = Math.ceil(Math.max(...of.map((v) => v[0])) / 10);
+    put($('columns'), ...APPROACH.map(([tag, name], i) => {
+      const [all, red] = of[i];
+      const picture = draw('svg', { class: 'd', viewBox: '0 0 100 ' + rows * 10, 'aria-hidden': 'true' });
+      for (let k = 0; k < all; k += 1) {
+        picture.append(draw('circle', {
+          cx: 5 + 10 * (k % 10), cy: rows * 10 - 5 - 10 * Math.floor(k / 10), r: 4, class: k < red ? 'r' : 'p'
+        }));
+      }
+      return el(
+        'div',
+        {},
+        picture,
+        el('b', {}, name),
+        el('strong', {}, red + ' identified'),
+        el('span', {}, 'of ' + all + ' undergoing LSM' + (tag === 'first' ? ' first' : ''))
+      );
+    }));
+  }
+
+  function sentences(p) {
+    const far = p.far === 0
+      ? 'All adults who need LSM under AASLD 2023 guidance reside within 25 miles of a clinician known to perform it.'
+      : (p.far === 100
+        ? 'All adults who need LSM under AASLD 2023 guidance reside'
+        : 'Of adults who need LSM under AASLD 2023 guidance, '
+          + (p.far < 1 ? 'fewer than 1%' : p.far > 99 ? 'more than 99%' : half(p.far) + '%') + ' reside')
+        + ' more than 25 miles from the nearest clinician known to perform it.';
+    if (p.id === 'US') {
+      const a = STUDY.change.aasld;
+      const g = STUDY.change.aga26;
+      const more = STUDY.nation.first_millions[0] - STUDY.nation.aasld_millions[0];
+      return [
+        'An estimated ' + STUDY.nation.first_selected[0] + ' of 1,000 adults would have first priority for LSM.',
+        'Compared with AASLD 2023 guidance, LSM in these adults would identify ' + a.identified[0] + '% (' + more.toFixed(1) + ' million) more adults with elevated stiffness, with about as many measurements.',
+        'Compared with the AGA 2026 pathway, it would identify about as many adults, with ' + -g.selected[0] + '% fewer measurements.',
+        far
+      ];
+    }
+    if (p.adults < 1000) {
+      return ['Because only ' + count(p.adults) + ' adults reside here, all numbers are given per 1,000 adults.', far];
+    }
+    const [identified, measured] = against(p.adults, p.n);
+    return [
+      'About ' + about((p.n.first_selected[0] * p.adults) / 1000) + ' of the ' + count(p.adults) + ' adult residents would have first priority for LSM.',
+      'Compared with AASLD 2023 guidance, LSM in these adults would identify ' + identified + ' adults with elevated stiffness, with ' + measured + ' measurements.',
+      far
+    ];
+  }
+
+  function show() {
+    const p = D.places.get(S.place);
+    $('place').textContent = p.name;
+    columns(p.n);
+    const [first, ...more] = sentences(p);
+    $('first').textContent = first;
+    put($('says'), ...more.map((t) => el('p', {}, t)));
+    put($('ci'), ...APPROACH.map(([tag, name]) => el(
+      'tr',
+      {},
+      el('th', { scope: 'row' }, name),
+      ...['selected', 'identified'].map((k) => {
+        const v = p.n[tag + '_' + k].map(half);
+        return el('td', {}, v[0] + ' (' + v[1] + ' to ' + v[2] + ')');
+      })
+    )));
+    $('whole').hidden = S.place === 'US';
+  }
+
+  function choose(id, push) {
+    S.place = D.places.has(id) ? id : 'US';
+    show();
+    focusMap(true);
+    if (push) { address(S.place === 'US' ? '?view=counties' : named(S.place)); }
+    titles();
+    $('say').textContent = D.places.get(S.place).name;
+  }
+
+  // ── Map ──
+  const M = { geo: null, w: 0, h: 0, t: { s: 1, x: 0, y: 0 }, raf: 0, hover: -1, fills: null, lines: null };
+  const color = (name) => {
+    const probe = $('map');
+    probe.style.color = 'var(--' + name + ')';
+    const v = getComputedStyle(probe).color;
+    probe.style.color = '';
+    return v;
+  };
+
+  // TopoJSON to map coordinates
+  function decode(topo) {
+    const { scale: [sx, sy], translate: [tx, ty] } = topo.transform;
+    const lim = [Infinity, Infinity, -Infinity, -Infinity];
+    const arcs = topo.arcs.map((arc) => {
+      let x = 0;
+      let y = 0;
+      return arc.map(([dx, dy]) => {
+        x += dx;
+        y += dy;
+        const q = [x * sx + tx, -(y * sy + ty)];
+        lim[0] = Math.min(lim[0], q[0]);
+        lim[1] = Math.min(lim[1], q[1]);
+        lim[2] = Math.max(lim[2], q[0]);
+        lim[3] = Math.max(lim[3], q[1]);
+        return q;
+      });
+    });
+    const k = 1000 / (lim[2] - lim[0]);
+    for (const a of arcs) {
+      for (const q of a) {
+        q[0] = (q[0] - lim[0]) * k;
+        q[1] = (q[1] - lim[1]) * k;
+      }
+    }
+    const owners = arcs.map(() => []);
+    const shapes = topo.objects.counties.geometries.map((g, f) => {
+      const polygons = g.type === 'Polygon' ? [g.arcs] : g.arcs;
+      const b = [Infinity, Infinity, -Infinity, -Infinity];
+      const rings = polygons.flat().map((ring) => ring.flatMap((i, n) => {
+        const j = i < 0 ? ~i : i;
+        owners[j].push(f);
+        const a = i < 0 ? arcs[j].slice().reverse() : arcs[j];
+        return n ? a.slice(1) : a;
+      }));
+      for (const r of rings) {
+        for (const [x, y] of r) {
+          b[0] = Math.min(b[0], x);
+          b[1] = Math.min(b[1], y);
+          b[2] = Math.max(b[2], x);
+          b[3] = Math.max(b[3], y);
+        }
+      }
+      return { id: String(g.id), rings, box: b };
+    });
+    return { arcs, owners, shapes, height: (lim[3] - lim[1]) * k, at: new Map(shapes.map((s, i) => [s.id, i])) };
+  }
+  const trace = (path, points) => {
+    points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+    return path;
+  };
+  const PARTS = ['main', '02', '15'];  // Alaska (02) and Hawaii (15) as insets
+  const part = (id) => (PARTS.includes(id.slice(0, 2)) ? id.slice(0, 2) : 'main');
+  const shown = () => (S.place === 'US' ? PARTS : [part(D.places.get(S.place).id)]);
+
+  // Build county fills, borders, and legend
+  function paint() {
+    M.fills = Object.fromEntries(PARTS.map((k) => [k, CLASSES.labels.map(() => new Path2D())]));
+    for (const s of M.geo.shapes) {
+      const path = M.fills[part(s.id)][CLASSES.of(D.places.get(s.id).n.first_selected[0])];
+      for (const r of s.rings) { trace(path, r); }
+    }
+    M.lines = Object.fromEntries(PARTS.map((k) => [k, { county: new Path2D(), state: new Path2D() }]));
+    M.geo.arcs.forEach((a, j) => {
+      const [f, g] = M.geo.owners[j].map((i) => M.geo.shapes[i].id.slice(0, 2));
+      trace(M.lines[part(f)][f === g ? 'county' : 'state'], a);
+    });
+    put($('legend'), ...CLASSES.labels.map((t, i) => {
+      const mark = el('i');
+      mark.style.background = 'var(--d' + CLASSES.shade[i] + ')';
+      return el('li', {}, mark, t);
+    }));
+    render();
+  }
+  function render() {
+    if (!M.geo || !M.w || !M.fills) { return; }
+    const cv = $('map');
+    const r = Math.min(3, window.devicePixelRatio || 1);
+    const { s, x, y } = M.t;
+    if (cv.width !== Math.round(M.w * r)) {
+      cv.width = Math.round(M.w * r);
+      cv.height = Math.round(M.h * r);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.setTransform(r * s, 0, 0, r * s, r * x, r * y);
+    c.lineJoin = 'round';
+    for (const k of shown()) {
+      M.fills[k].forEach((path, i) => {
+        c.fillStyle = color('d' + CLASSES.shade[i]);
+        c.fill(path, 'evenodd');
+        c.strokeStyle = c.fillStyle;
+        c.lineWidth = 0.4 / s;
+        c.stroke(path);
+      });
+      c.strokeStyle = color('thin');
+      c.lineWidth = Math.min(1, 0.35 + 0.12 * (s * 1000) / M.w) / s;
+      c.stroke(M.lines[k].county);
+      c.strokeStyle = color('state');
+      c.lineWidth = 0.9 / s;
+      c.stroke(M.lines[k].state);
+    }
+    $('over').setAttribute('viewBox', [-x / s, -y / s, M.w / s, M.h / s].join(' '));
+  }
+
+  // Outlines of states and counties
+  const extent = (r) => {
+    const x = r.map((q) => q[0]);
+    const y = r.map((q) => q[1]);
+    return Math.max(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y));
+  };
+  const line = (r) => 'M' + r.map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
+  const closed = (r) => r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1];
+  const border = (st, s) => M.geo.arcs.map((a, j) => (
+    M.geo.owners[j].filter((i) => M.geo.shapes[i].id.startsWith(st)).length === 1
+      && (M.geo.owners[j].length === 2 || extent(a) * s > (closed(a) ? 9 : 2.5))
+      ? line(a) : ''
+  )).join('');
+  const outline = (f, s) => {
+    if (f < 0) { return ''; }
+    const all = M.geo.shapes[f].rings;
+    const most = Math.max(...all.map(extent));
+    return all.filter((r) => extent(r) === most || extent(r) * s > 9).map((r) => line(r) + 'Z').join('');
+  };
+
+  // Zoom to the state of the selected place
+  function target() {
+    const p = D.places.get(S.place);
+    const fit = M.w / 1000;
+    if (p.id === 'US') { return { s: fit, x: 0, y: 0 }; }
+    const st = p.kind === 'state' ? p.id : p.id.slice(0, 2);
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const g of M.geo.shapes) {
+      if (g.id.startsWith(st)) {
+        b[0] = Math.min(b[0], g.box[0]);
+        b[1] = Math.min(b[1], g.box[1]);
+        b[2] = Math.max(b[2], g.box[2]);
+        b[3] = Math.max(b[3], g.box[3]);
+      }
+    }
+    const s = Math.min((M.w - 24) / (b[2] - b[0]), (M.h - 24) / (b[3] - b[1]), 9 * fit);
+    return { s, x: M.w / 2 - (s * (b[0] + b[2])) / 2, y: M.h / 2 - (s * (b[1] + b[3])) / 2 };
+  }
+  function focusMap(slowly) {
+    if (!M.geo || !M.w) { return; }
+    const p = D.places.get(S.place);
+    const from = { ...M.t };
+    const to = target();
+    cancelAnimationFrame(M.raf);
+    hover(-1);
+    for (const id of ['edge', 'sel']) {
+      $(id).setAttribute('d', p.kind === 'county'
+        ? outline(M.geo.at.get(p.id), to.s)
+        : p.kind === 'state' ? border(p.id, to.s) : '');
+    }
+    if (!slowly || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      M.t = to;
+      render();
+      return;
+    }
+    const start = performance.now();
+    const step = (now) => {
+      const u = Math.min(1, Math.max(0, (now - start) / 420));
+      const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      const s = from.s * (to.s / from.s) ** e;
+      const k = to.s === from.s ? e : (s - from.s) / (to.s - from.s);
+      M.t = { s, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+      render();
+      if (u < 1) { M.raf = requestAnimationFrame(step); }
+    };
+    M.raf = requestAnimationFrame(step);
+  }
+  function layout() {
+    const w = $('mapwrap').clientWidth;
+    if (!M.geo || !w) { return; }
+    M.w = w;
+    M.h = Math.round((w / 1000) * M.geo.height);
+    $('map').style.height = M.h + 'px';
+    $('over').style.height = M.h + 'px';
+    $('map').width = 0;
+    focusMap(false);
+  }
+
+  // County under the pointer
+  function under(e) {
+    const b = $('map').getBoundingClientRect();
+    const x = (e.clientX - b.left - M.t.x) / M.t.s;
+    const y = (e.clientY - b.top - M.t.y) / M.t.s;
+    const visible = shown();
+    return M.geo.shapes.findIndex((g) => {
+      if (!visible.includes(part(g.id)) || x < g.box[0] || x > g.box[2] || y < g.box[1] || y > g.box[3]) { return false; }
+      let c = false;
+      for (const r of g.rings) {
+        for (let i = 1; i < r.length; i += 1) {
+          const [ax, ay] = r[i - 1];
+          const [bx, by] = r[i];
+          if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) { c = !c; }
+        }
+      }
+      return c;
+    });
+  }
+  function hover(f, e) {
+    const tip = $('tip');
+    if (f !== M.hover) {
+      M.hover = f;
+      $('hov').setAttribute('d', outline(f, M.t.s));
+    }
+    tip.hidden = f < 0;
+    if (f < 0) { return; }
+    const p = D.places.get(M.geo.shapes[f].id);
+    put(tip, el('b', {}, p.name), half(p.n.first_selected[0]) + ' of 1,000 adults would have first priority for LSM');
+    const b = $('mapwrap').getBoundingClientRect();
+    const x = e.clientX - b.left;
+    const y = e.clientY - b.top;
+    tip.style.left = Math.max(0, Math.min(M.w - tip.offsetWidth, x + 14)) + 'px';
+    tip.style.top = (y > M.h - tip.offsetHeight - 16 ? y - tip.offsetHeight - 12 : y + 16) + 'px';
+  }
+  function mapEvents() {
+    const cv = $('map');
+    cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { hover(under(e), e); } });
+    cv.addEventListener('pointerleave', () => hover(-1));
+    cv.addEventListener('click', (e) => {
+      if (e.detail > 1) { return; }
+      const f = under(e);
+      if (f >= 0) { choose(M.geo.shapes[f].id, true); }
+    });
+    $('whole').addEventListener('click', () => choose('US', true));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+    new MutationObserver(render).observe(ROOT, { attributes: true, attributeFilter: ['data-theme'] });
+    let theme;  // light map in print
+    window.addEventListener('beforeprint', () => {
+      theme = ROOT.dataset.theme;
+      ROOT.dataset.theme = 'light';
+      hover(-1);
+      render();
+    });
+    window.addEventListener('afterprint', () => {
+      if (theme) { ROOT.dataset.theme = theme; } else { delete ROOT.dataset.theme; }
+    });
+  }
+
+  // ── Search ──
+  const Q = { list: [], at: -1 };
+  function options(typed) {
+    Q.list = match(D.index, typed, 40);
+    Q.at = Q.list.length ? 0 : -1;
+    const box = $('q-list');
+    const open = Boolean(plain(typed));
+    put(box, ...(Q.list.length
+      ? Q.list.map((e, i) => {
+        const li = el('li', { id: 'q-' + i }, el('span', {}, e.label), el('span', {}, e.side));
+        li.setAttribute('role', 'option');
+        return li;
+      })
+      : [el('li', {}, 'Not found. Enter the name of the county.')]));
+    box.hidden = !open;
+    box.scrollTop = 0;
+    $('q').setAttribute('aria-expanded', String(open));
+    mark();
+  }
+  function mark() {
+    [...$('q-list').children].forEach((li, i) => {
+      if (Q.list.length) {
+        li.setAttribute('aria-selected', String(i === Q.at));
+        if (i === Q.at) { li.scrollIntoView({ block: 'nearest' }); }
+      }
+    });
+    if (Q.at >= 0) {
+      $('q').setAttribute('aria-activedescendant', 'q-' + Q.at);
+    } else {
+      $('q').removeAttribute('aria-activedescendant');
+    }
+  }
+  const shut = () => {
+    $('q-list').hidden = true;
+    $('q').setAttribute('aria-expanded', 'false');
+    $('q').removeAttribute('aria-activedescendant');
+  };
+  function take(i) {
+    const e = Q.list[i];
+    if (!e) { return; }
+    $('q').value = '';
+    shut();
+    if (matchMedia('(pointer: coarse)').matches) { $('q').blur(); }  // hide the keyboard
+    choose(e.place, true);
+  }
+  function searchEvents() {
+    const q = $('q');
+    q.addEventListener('input', () => options(q.value));
+    q.addEventListener('focus', () => { if (q.value) { options(q.value); } });
+    q.addEventListener('blur', () => setTimeout(shut, 150));
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        shut();
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && Q.list.length && !$('q-list').hidden) {
+        e.preventDefault();
+        Q.at = (Q.at + (e.key === 'ArrowDown' ? 1 : Q.list.length - 1)) % Q.list.length;
+        mark();
+      }
+    });
+    $('find').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!$('q-list').hidden) { take(Q.at); }
+    });
+    $('q-list').addEventListener('pointerdown', (e) => e.preventDefault());
+    $('q-list').addEventListener('click', (e) => {
+      const li = e.target.closest('li');
+      if (li) { take([...$('q-list').children].indexOf(li)); }
+    });
+  }
+
+  // ── Views and links ──
+  const named = (id) => (D.places.get(id).kind === 'state' ? '?state=' : '?county=') + id;
+  const address = (query) => {
+    if (query === location.search) { return; }
+    try { history.pushState(null, '', query || location.pathname); } catch (x) { /* history not available */ }
+  };
+  let methods = false;
+  function titles() {
+    document.title = (methods ? 'Methods | ' : S.place === 'US' ? '' : D.places.get(S.place).name + ' | ') + BRAND;
+  }
+  function open(jump) {
+    const q = new URLSearchParams(location.search);
+    methods = q.get('view') === 'methods';
+    const id = q.get('county') || (q.get('state') || '').toUpperCase() || (methods ? S.place : 'US');
+    $('planner').hidden = methods;
+    $('methods').hidden = !methods;
+    if (!methods && D.nation) {
+      layout();
+      if (id !== S.place) { choose(id, false); }
+    }
+    if (!methods && STUDY) { patient(); }
+    titles();
+    if (!jump) { return; }
+    if (methods) {
+      window.scrollTo(0, 0);
+      $('m-title').focus({ preventScroll: true });
+    } else if (q.has('county') || q.has('state') || q.get('view') === 'counties') {
+      $('h-places').focus({ preventScroll: true });
+      $('places').scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+  function links() {
+    const here = () => (S.place === 'US' ? '?view=counties' : named(S.place));
+    const way = {
+      home: () => '',
+      'to-methods': () => '?view=methods',
+      'to-places': here,
+      back: () => (S.place === 'US' ? '' : named(S.place))
+    };
+    for (const id in way) {
+      $(id).addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) { return; }
+        e.preventDefault();
+        address(way[id]());
+        open(true);
+      });
+    }
+    window.addEventListener('popstate', () => open(true));
+  }
+
+  // ── Start ──
+  for (const t of document.querySelectorAll('.lede, #map-note, #methods')) { whole(t); }
+  fillInputs();
+  patientEvents();
+  links();
+  open(false);
+  let width = 0;
+  new ResizeObserver(() => {
+    const w = ROOT.clientWidth;
+    if (w === width || methods) { return; }
+    width = w;
+    if (STUDY) { patient(); }
+    layout();
+  }).observe(ROOT);
+  const failed = (id) => () => {
+    $(id).hidden = false;
+    $(id).textContent = 'The numbers could not be loaded. Please reload the page.';
+  };
+  const study = getJSON('data/study.json').then((j) => {
+    STUDY = j;
+    $('patient-in').hidden = false;
+    patient();
+  });
+  study.catch(failed('wrong-data'));
+  Promise.all([getJSON('data/places.json'), getJSON('data/shapes.json'), study]).then(([places, shapes]) => {
+    takeData(places);
+    M.geo = decode(shapes);
+    $('status').hidden = true;
+    $('places-in').hidden = false;
+    $('find').hidden = false;
+    mapEvents();
+    searchEvents();
+    show();
+    paint();
+    layout();
+    open(location.search !== '' && !methods && !window.scrollY && document.activeElement === document.body);
+  }).catch(failed('status'));
+})();
+</script>
+</body>
+</html>
